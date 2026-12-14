@@ -1,0 +1,16 @@
+# Entorno de desarrollo (Python 3.10 o 3.11).
+# scikit-learn se fija en 1.4.2 para que coincida con el contenedor SKLearn "1.4-2" de SageMaker:
+# un modelo entrenado en SageMaker se puede servir en la imagen propia sin incompatibilidades.
+scikit-learn==1.4.2
+numpy<2
+pandas==2.2.3
+joblib>=1.3
+pyspark==3.5.3
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+boto3>=1.34
+sagemaker>=2.220,<3
+pytest>=8
+httpx>=0.27
+moto[s3,sts,sagemaker]>=5.0

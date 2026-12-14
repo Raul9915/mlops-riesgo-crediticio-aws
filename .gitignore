@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+test-reports/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# datos y artefactos generados (se reproducen con `make all`)
+# Kaggle no permite redistribuir el dataset
+data/raw/
+data/lake/
+artifacts/
+
+# terraform
+infra/terraform/.terraform/
+infra/terraform/*.tfstate*
+infra/terraform/tfplan
+infra/terraform/terraform.tfvars
+.env

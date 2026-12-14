@@ -1,5 +1,7 @@
 # MLOps en AWS · Riesgo crediticio con datos reales de Kaggle
 
+![CI](https://github.com/Raul9915/mlops-riesgo-crediticio-aws/actions/workflows/ci.yml/badge.svg)
+
 Este proyecto predice la probabilidad de que un cliente caiga en **mora grave (90 días o más) en los próximos 2 años**. Usa el dataset real **[Give Me Some Credit](https://www.kaggle.com/competitions/GiveMeSomeCredit)** de Kaggle: 150 000 clientes con datos sucios (nulos, códigos de sistema, outliers y duplicados).
 
 Cubre todo el ciclo de vida de un modelo en producción:

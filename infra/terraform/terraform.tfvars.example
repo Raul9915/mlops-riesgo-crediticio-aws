@@ -1,0 +1,5 @@
+region                    = "us-east-1"
+proyecto                  = "riesgo-crediticio"
+entorno                   = "dev"
+habilitar_reentrenamiento = false
+habilitar_eks             = false   # true crea EKS (~0.10 USD/h + nodos + NAT). Destruir al terminar.

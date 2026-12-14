@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 
 import boto3
+from sagemaker import image_uris
 from sagemaker.inputs import TrainingInput
 from sagemaker.processing import ProcessingInput, ProcessingOutput
 from sagemaker.sklearn.estimator import SKLearn
@@ -112,8 +113,13 @@ def construir_pipeline(role_arn: str, bucket: str, region: str | None = None) ->
             "evaluation.json"]),
         content_type="application/json",
     ))
+    # El SDK v2 solo registra la imagen sklearn 1.4-2 con alcance "training", pero el contenedor
+    # oficial de SageMaker es el mismo para entrenar y servir: se pasa la URI explícitamente.
+    imagen_sklearn = image_uris.retrieve("sklearn", sess.boto_region_name, version=SKLEARN_VERSION,
+                                         py_version="py3", instance_type="ml.m5.large", image_scope="training")
     modelo = SKLearnModel(
         model_data=step_train.properties.ModelArtifacts.S3ModelArtifacts,
+        image_uri=imagen_sklearn,
         role=role_arn, entry_point="inference_sagemaker.py",
         source_dir=str(RAIZ / "src"), framework_version=SKLEARN_VERSION,  # incluye features/reglas.py
         sagemaker_session=sess,

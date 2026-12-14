@@ -1,0 +1,64 @@
+# CI/CD en Bitbucket Pipelines
+# Variables del repositorio (Repository settings > Repository variables):
+#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY (secured), AWS_DEFAULT_REGION,
+#   SAGEMAKER_ROLE_ARN, ML_BUCKET, ECR_REPOSITORY_URL
+# Recomendado: usar OIDC de Bitbucket con un rol IAM en lugar de llaves fijas.
+
+image: python:3.11-slim
+
+definitions:
+  caches:
+    pip-cache: ~/.cache/pip
+  steps:
+    - step: &tests
+        name: Lint y pruebas
+        caches: [pip-cache]
+        script:
+          - apt-get update -qq && apt-get install -y -qq default-jre-headless > /dev/null   # Java para PySpark
+          - pip install -q -r requirements.txt ruff
+          - ruff check src pipelines tests --select E,F --ignore E501
+          - pytest -q --junitxml=test-reports/junit.xml
+    - step: &terraform-plan
+        name: Terraform plan
+        image: hashicorp/terraform:1.9
+        script:
+          - cd infra/terraform
+          - terraform init -input=false
+          - terraform fmt -check -recursive
+          - terraform validate
+          - terraform plan -input=false -out=tfplan
+        artifacts: [infra/terraform/tfplan, infra/terraform/.terraform/**, infra/terraform/.terraform.lock.hcl]
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *tests
+      - step: *terraform-plan
+
+  branches:
+    main:
+      - step: *tests
+      - step: *terraform-plan
+      - step:
+          name: Terraform apply
+          image: hashicorp/terraform:1.9
+          trigger: manual          # aprobación humana antes de tocar infraestructura
+          deployment: production
+          script:
+            - cd infra/terraform
+            - terraform apply -input=false tfplan
+      - step:
+          name: Build y push de la imagen a ECR
+          services: [docker]
+          image: amazon/aws-cli:2.17.0
+          script:
+            - export TAG=${BITBUCKET_COMMIT:0:8}
+            - aws ecr get-login-password | docker login --username AWS --password-stdin ${ECR_REPOSITORY_URL%%/*}
+            - docker build -f docker/Dockerfile -t $ECR_REPOSITORY_URL:$TAG .
+            - docker push $ECR_REPOSITORY_URL:$TAG
+      - step:
+          name: Actualizar y ejecutar SageMaker Pipeline
+          caches: [pip-cache]
+          script:
+            - pip install -q -r requirements.txt
+            - python pipelines/sagemaker_pipeline.py --role-arn $SAGEMAKER_ROLE_ARN --bucket $ML_BUCKET --upsert --start
